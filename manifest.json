@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "DeepSeek Chat Archive",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "description": "保存 DeepSeek 长会话记录，分段滚动去重并导出 Markdown。",
-  "permissions": ["activeTab", "scripting", "downloads", "storage", "tabs"],
+  "permissions": ["activeTab", "scripting", "downloads", "offscreen", "storage", "tabs"],
   "action": {
     "default_title": "DeepSeek Chat Archive",
     "default_popup": "popup.html"

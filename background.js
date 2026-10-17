@@ -1,5 +1,7 @@
 const statuses = new Map();
 const logPrefix = 'DS Chat Archive';
+const offscreenPath = 'offscreen.html';
+let creatingOffscreen;
 
 function logInfo(description, details = {}) {
   console.info({ description: `${logPrefix} · ${description}`, ...details });
@@ -73,16 +75,45 @@ async function waitForDownload(downloadId) {
   });
 }
 
+async function ensureOffscreenDocument() {
+  const url = chrome.runtime.getURL(offscreenPath);
+  const contexts = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'], documentUrls: [url] });
+  if (contexts.length) return;
+  if (!creatingOffscreen) {
+    creatingOffscreen = chrome.offscreen.createDocument({
+      url: offscreenPath,
+      reasons: ['BLOBS'],
+      justification: '为 Markdown 下载创建并释放临时 Blob URL'
+    }).finally(() => {
+      creatingOffscreen = null;
+    });
+  }
+  await creatingOffscreen;
+}
+
+async function createDownloadBlobUrl(markdown) {
+  await ensureOffscreenDocument();
+  const response = await chrome.runtime.sendMessage({ type: 'createDownloadBlobUrl', target: 'offscreen', markdown });
+  if (typeof response?.downloadUrl !== 'string' || !response.downloadUrl.startsWith('blob:')) {
+    throw new Error('无法创建下载数据地址');
+  }
+  return response.downloadUrl;
+}
+
 async function saveDownload(message, tabId) {
   const captureId = crypto.randomUUID();
   await chrome.storage.local.set({ [`capture:${captureId}`]: { title: message.title, markdown: message.markdown } });
   logInfo('浮窗预览内容已保存', { captureId, markdownLength: message.markdown.length });
-  if (typeof message.downloadUrl !== 'string' || !message.downloadUrl.startsWith('blob:')) {
-    throw new Error('导出数据地址无效');
+  const downloadUrl = await createDownloadBlobUrl(message.markdown);
+  let downloadId;
+  let download;
+  try {
+    downloadId = await chrome.downloads.download({ url: downloadUrl, filename: `DeepSeek Chat Archive/${message.filename}`, saveAs: false, conflictAction: 'uniquify' });
+    logInfo('下载任务已创建', { downloadId, filename: message.filename });
+    download = await waitForDownload(downloadId);
+  } finally {
+    chrome.runtime.sendMessage({ type: 'revokeDownloadBlobUrl', target: 'offscreen', downloadUrl }).catch(() => {});
   }
-  const downloadId = await chrome.downloads.download({ url: message.downloadUrl, filename: `DeepSeek Chat Archive/${message.filename}`, saveAs: false, conflictAction: 'uniquify' });
-  logInfo('下载任务已创建', { downloadId, filename: message.filename });
-  const download = await waitForDownload(downloadId);
   let previewWindowId;
   let previewError;
   try {
