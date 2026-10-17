@@ -240,8 +240,14 @@
       const markdown = Core.buildMarkdown({ title, url: location.href, capturedAt: new Date().toISOString(), blocks });
       const filename = Core.filenameFromTitle(title);
       logInfo('采集汇总输出', { initialAdded, passes, blockCount: blocks.length, markdownLength: markdown.length, filename });
-      const exportResult = await chrome.runtime.sendMessage({ type: 'captureComplete', title, filename, markdown, blockCount: blocks.length });
-      if (!exportResult?.ok) throw new Error(exportResult?.error || '导出未完成');
+      const downloadUrl = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }));
+      let exportResult;
+      try {
+        exportResult = await chrome.runtime.sendMessage({ type: 'captureComplete', title, filename, markdown, downloadUrl, blockCount: blocks.length });
+        if (!exportResult?.ok) throw new Error(exportResult?.error || '导出未完成');
+      } finally {
+        URL.revokeObjectURL(downloadUrl);
+      }
       logInfo('导出完成确认', exportResult);
       showOverlay(exportResult.previewError
         ? `采集完成：${blocks.length} 块。文件已下载，但浮窗打开失败。`
