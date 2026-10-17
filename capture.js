@@ -6,6 +6,14 @@
   const Core = globalThis.ScrollCaptureCore;
   const state = { running: false, cancelled: false, overlay: null };
 
+  function logInfo(description, details = {}) {
+    console.info({ description: `DS Chat Archive · ${description}`, ...details });
+  }
+
+  function logError(description, error, details = {}) {
+    console.error({ description: `DS Chat Archive · ${description}`, ...details, error: { name: error.name, message: error.message, stack: error.stack } });
+  }
+
   function delay(milliseconds) {
     return new Promise((resolve) => setTimeout(resolve, milliseconds));
   }
@@ -172,7 +180,7 @@
     const stepDirection = direction === 'up' ? -1 : 1;
     const blocks = [];
     let known = new Set();
-    console.info('[DS Chat Archive] capture input', { direction, includeThought, url: location.href, title: document.title });
+    logInfo('采集输入', { direction, includeThought, url: location.href, title: document.title });
     const collect = () => {
       const result = Core.appendUniqueBlocks(known, extractVisibleBlocks(includeThought));
       known = result.known;
@@ -186,7 +194,6 @@
       setScrollTop(container, edge);
       await waitForSettle(container, edge);
       const initialAdded = collect();
-      console.info('[DS Chat Archive] capture collection', { pass: 0, added: initialAdded, total: blocks.length });
       let passes = 0;
       while (!state.cancelled && passes < 400) {
         const previous = getScrollTop(container);
@@ -198,22 +205,19 @@
         passes += 1;
         showOverlay(`正在采集：第 ${passes} 段，新增 ${added} 块，共 ${blocks.length} 块`);
         const atEdge = stepDirection < 0 ? current <= 1 : current + getClientHeight(container) >= getScrollHeight(container) - 1;
-        if (passes === 1 || passes % 10 === 0 || atEdge) {
-          console.info('[DS Chat Archive] capture collection', { pass: passes, added, total: blocks.length, atEdge });
-        }
         if (atEdge || Math.abs(current - previous) < 2) break;
       }
       if (state.cancelled) throw new Error('采集已取消');
       const markdown = Core.buildMarkdown({ title: document.title, url: location.href, capturedAt: new Date().toISOString(), blocks });
       const filename = Core.filenameFromTitle(document.title);
-      console.info('[DS Chat Archive] capture output', { blockCount: blocks.length, markdownLength: markdown.length, filename });
+      logInfo('采集汇总输出', { initialAdded, passes, blockCount: blocks.length, markdownLength: markdown.length, filename });
       const exportResult = await chrome.runtime.sendMessage({ type: 'captureComplete', title: document.title, filename, markdown, blockCount: blocks.length });
       if (!exportResult?.ok) throw new Error(exportResult?.error || '导出未完成');
-      console.info('[DS Chat Archive] capture export confirmed', exportResult);
+      logInfo('导出完成确认', exportResult);
       showOverlay(`采集完成：${blocks.length} 块。已下载 Markdown，并已在新标签页打开预览。`);
       return { blockCount: blocks.length };
     } catch (error) {
-      console.error('[DS Chat Archive] capture failed', error);
+      logError('采集失败', error, { blockCount: blocks.length });
       showOverlay(`采集失败：${error.message}`);
       throw error;
     } finally {

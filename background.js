@@ -1,31 +1,39 @@
 const statuses = new Map();
-const logPrefix = '[DS Chat Archive]';
+const logPrefix = 'DS Chat Archive';
+
+function logInfo(description, details = {}) {
+  console.info({ description: `${logPrefix} · ${description}`, ...details });
+}
+
+function logError(description, error, details = {}) {
+  console.error({ description: `${logPrefix} · ${description}`, ...details, error: { name: error.name, message: error.message, stack: error.stack } });
+}
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.type === 'startCapture') {
-    console.info(`${logPrefix} capture:start input`, { tabId: message.tabId, direction: message.direction, includeThought: message.includeThought });
+    logInfo('采集请求输入', { tabId: message.tabId, direction: message.direction, includeThought: message.includeThought });
     startCapture(message.tabId, message.direction, message.includeThought)
       .then((result) => {
-        console.info(`${logPrefix} capture:start output`, result);
+        logInfo('采集请求输出', result);
         respond(result);
       })
       .catch((error) => {
         if (message.tabId) statuses.set(message.tabId, { state: 'error', message: error.message });
-        console.error(`${logPrefix} capture:start failed`, error);
+        logError('采集请求失败', error, { tabId: message.tabId });
         respond({ error: error.message });
       });
     return true;
   }
   if (message.type === 'captureComplete') {
-    console.info(`${logPrefix} export input`, { title: message.title, filename: message.filename, blockCount: message.blockCount, markdownLength: message.markdown?.length || 0 });
+    logInfo('导出输入', { title: message.title, filename: message.filename, blockCount: message.blockCount, markdownLength: message.markdown?.length || 0 });
     saveAndOpen(message, sender.tab?.id)
       .then((result) => {
-        console.info(`${logPrefix} export output`, result);
+        logInfo('导出输出', result);
         respond(result);
       })
       .catch((error) => {
         if (sender.tab?.id) statuses.set(sender.tab.id, { state: 'error', message: error.message });
-        console.error(`${logPrefix} export failed`, error);
+        logError('导出失败', error, { tabId: sender.tab?.id });
         respond({ error: error.message });
       });
     return true;
@@ -45,16 +53,11 @@ async function startCapture(tabId, direction, includeThought) {
 async function saveAndOpen(message, tabId) {
   const captureId = crypto.randomUUID();
   await chrome.storage.local.set({ [`capture:${captureId}`]: { title: message.title, markdown: message.markdown } });
-  console.info(`${logPrefix} export storage saved`, { captureId });
-  const blob = new Blob([message.markdown], { type: 'text/markdown;charset=utf-8' });
-  const objectUrl = URL.createObjectURL(blob);
-  let downloadId;
-  try {
-    downloadId = await chrome.downloads.download({ url: objectUrl, filename: `DeepSeek Chat Archive/${message.filename}`, saveAs: false, conflictAction: 'uniquify' });
-    console.info(`${logPrefix} export download created`, { downloadId, filename: message.filename });
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-  }
+  logInfo('导出内容已保存', { captureId });
+  // Manifest V3 Service Worker 不支持 URL.createObjectURL，直接使用下载 API 支持的 data URL。
+  const downloadUrl = `data:text/markdown;charset=utf-8,${encodeURIComponent(message.markdown)}`;
+  const downloadId = await chrome.downloads.download({ url: downloadUrl, filename: `DeepSeek Chat Archive/${message.filename}`, saveAs: false, conflictAction: 'uniquify' });
+  logInfo('下载任务已创建', { downloadId, filename: message.filename });
   const viewerTab = await chrome.tabs.create({ url: `${chrome.runtime.getURL('viewer.html')}?capture=${encodeURIComponent(captureId)}`, active: true });
   const result = { ok: true, captureId, downloadId, viewerTabId: viewerTab.id };
   if (tabId) statuses.set(tabId, { state: 'complete', blockCount: message.blockCount, downloadId, viewerTabId: viewerTab.id });
