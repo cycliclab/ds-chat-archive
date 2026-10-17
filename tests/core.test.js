@@ -1,0 +1,30 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Core = require('../core.js');
+
+test('appendUniqueBlocks 按角色与规范化文本去重', () => {
+  const result = Core.appendUniqueBlocks(new Set(), [
+    { role: 'assistant', markdown: '第一段\n\n内容' },
+    { role: 'assistant', markdown: '第一段\n内容' },
+    { role: 'user', markdown: '第一段\n内容' }
+  ]);
+  assert.equal(result.added.length, 2);
+  assert.equal(result.known.size, 2);
+});
+
+test('buildMarkdown 补齐标题、元数据、角色标题和分隔符', () => {
+  const markdown = Core.buildMarkdown({
+    title: 'Example',
+    url: 'https://example.test',
+    capturedAt: '2026-10-17T00:00:00.000Z',
+    blocks: [{ role: 'user', markdown: 'Hello' }, { role: 'assistant', markdown: 'World' }]
+  });
+  assert.match(markdown, /^# Example/m);
+  assert.match(markdown, /## User\n\nHello/);
+  assert.match(markdown, /## Assistant\n\nWorld/);
+  assert.match(markdown, /\n---\n/);
+});
+
+test('filenameFromTitle 移除文件系统非法字符', () => {
+  assert.match(Core.filenameFromTitle('a/b:c?d'), /^a-b-c-d-\d{4}-\d{2}-\d{2}T/);
+});

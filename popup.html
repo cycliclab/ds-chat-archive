@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" href="popup.css">
+    <title>DeepSeek Chat Archive</title>
+  </head>
+  <body>
+    <main>
+      <h1>DeepSeek Chat Archive</h1>
+      <p>从页面边缘开始，每跨越 3 个视口采集一次可见文本。</p>
+      <label>采集方向
+        <select id="direction">
+          <option value="up">自下而上（推荐 DeepSeek）</option>
+          <option value="down">自上而下</option>
+        </select>
+      </label>
+      <button id="start">开始采集并导出 Markdown</button>
+      <p id="status" role="status"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>
