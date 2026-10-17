@@ -3,6 +3,8 @@ main { padding: 16px; }
 h1 { margin: 0 0 8px; font-size: 18px; }
 p { margin: 8px 0 14px; color: #536075; }
 label, select, button { display: block; width: 100%; box-sizing: border-box; }
+.checkbox { margin-top: 12px; }
+.checkbox input { width: auto; margin: 0 6px 0 0; vertical-align: middle; }
 select { margin-top: 6px; padding: 8px; }
 button { margin-top: 14px; padding: 10px; border: 0; border-radius: 7px; background: #2563eb; color: white; font-weight: 650; cursor: pointer; }
 button:disabled { opacity: .6; cursor: wait; }

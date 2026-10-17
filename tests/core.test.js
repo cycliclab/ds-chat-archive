@@ -28,3 +28,11 @@ test('buildMarkdown 补齐标题、元数据、角色标题和分隔符', () => 
 test('filenameFromTitle 移除文件系统非法字符', () => {
   assert.match(Core.filenameFromTitle('a/b:c?d'), /^a-b-c-d-\d{4}-\d{2}-\d{2}T/);
 });
+
+test('combineAssistantMarkdown 默认保留并标记助手思维链', () => {
+  const included = Core.combineAssistantMarkdown('Final answer', 'Reasoning steps', true);
+  assert.match(included, /### Assistant reasoning/);
+  assert.match(included, /Reasoning steps/);
+  assert.match(included, /### Response/);
+  assert.equal(Core.combineAssistantMarkdown('Final answer', 'Reasoning steps', false), 'Final answer');
+});

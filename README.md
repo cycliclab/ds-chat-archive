@@ -11,6 +11,8 @@
 3. 点击“加载已解压的扩展程序”，选择本项目目录。
 4. 打开 `chat.deepseek.com`，点击工具栏中的 `DeepSeek Chat Archive`，选择方向并开始。
 
+“提取助手思维链”默认开启。开启后，每条助手消息中的思维链会在对应消息内以 `### Assistant reasoning` 标记；关闭后，`.ds-think-content` 中的内容不会写入 Markdown。
+
 ## 行为与限制
 
 - 只读取你点击开始时的当前标签页；不向任何服务器发送文本。

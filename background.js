@@ -2,7 +2,7 @@ const statuses = new Map();
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.type === 'startCapture') {
-    startCapture(message.tabId, message.direction).then(respond).catch((error) => respond({ error: error.message }));
+    startCapture(message.tabId, message.direction, message.includeThought).then(respond).catch((error) => respond({ error: error.message }));
     return true;
   }
   if (message.type === 'captureComplete') {
@@ -12,11 +12,11 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.type === 'getStatus') respond(statuses.get(message.tabId) || { state: 'idle' });
 });
 
-async function startCapture(tabId, direction) {
+async function startCapture(tabId, direction, includeThought) {
   if (!tabId) throw new Error('找不到当前标签页');
   statuses.set(tabId, { state: 'running', direction });
   await chrome.scripting.executeScript({ target: { tabId }, files: ['core.js', 'capture.js'] });
-  const response = await chrome.tabs.sendMessage(tabId, { type: 'startCapture', direction });
+  const response = await chrome.tabs.sendMessage(tabId, { type: 'startCapture', direction, includeThought });
   if (response?.error) throw new Error(response.error);
   return response;
 }

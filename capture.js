@@ -131,7 +131,7 @@
     return inlineMarkdown(element);
   }
 
-  function extractVisibleBlocks() {
+  function extractVisibleBlocks(includeThought) {
     const selectors = 'article, [data-message-id], [data-testid*="message"], .ds-message';
     let elements = [...document.querySelectorAll(selectors)];
     if (!elements.length) {
@@ -141,7 +141,17 @@
     return elements.map((element) => {
       const clone = element.cloneNode(true);
       clone.querySelectorAll('button, svg, .copy-button').forEach((node) => node.remove());
-      return { role: roleFor(element), markdown: Core.normalizeText(elementMarkdown(clone)) };
+      const role = roleFor(element);
+      const thought = clone.querySelector('.ds-think-content');
+      const thoughtMarkdown = thought ? Core.normalizeText(elementMarkdown(thought)) : '';
+      thought?.remove();
+      const content = Core.normalizeText(elementMarkdown(clone));
+      return {
+        role,
+        markdown: role === 'assistant'
+          ? Core.combineAssistantMarkdown(content, thoughtMarkdown, includeThought)
+          : content
+      };
     }).filter((block) => block.markdown.length > 0);
   }
 
@@ -159,7 +169,7 @@
     state.overlay = null;
   }
 
-  async function capture(direction) {
+  async function capture(direction, includeThought) {
     if (state.running) throw new Error('采集正在进行');
     state.running = true;
     state.cancelled = false;
@@ -168,7 +178,7 @@
     const blocks = [];
     let known = new Set();
     const collect = () => {
-      const result = Core.appendUniqueBlocks(known, extractVisibleBlocks());
+      const result = Core.appendUniqueBlocks(known, extractVisibleBlocks(includeThought));
       known = result.known;
       if (stepDirection < 0) blocks.unshift(...result.added);
       else blocks.push(...result.added);
@@ -207,7 +217,7 @@
 
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (message.type === 'startCapture') {
-      capture(message.direction).then(respond).catch((error) => respond({ error: error.message }));
+      capture(message.direction, message.includeThought !== false).then(respond).catch((error) => respond({ error: error.message }));
       return true;
     }
     if (message.type === 'cancelCapture') {

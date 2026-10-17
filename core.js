@@ -58,7 +58,14 @@
     return normalizeText(`# ${heading}\n\n${metadata}\n\n---\n\n${content}`) + '\n';
   }
 
-  const api = { normalizeText, hashText, appendUniqueBlocks, filenameFromTitle, buildMarkdown };
+  function combineAssistantMarkdown(content, thought, includeThought) {
+    const response = normalizeText(content);
+    const reasoning = normalizeText(thought);
+    if (!includeThought || !reasoning) return response;
+    return normalizeText(`### Assistant reasoning\n\n${reasoning}\n\n### Response\n\n${response}`);
+  }
+
+  const api = { normalizeText, hashText, appendUniqueBlocks, filenameFromTitle, buildMarkdown, combineAssistantMarkdown };
   global.ScrollCaptureCore = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
