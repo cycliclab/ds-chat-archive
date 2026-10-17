@@ -26,7 +26,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   }
   if (message.type === 'captureComplete') {
     logInfo('导出输入', { title: message.title, filename: message.filename, blockCount: message.blockCount, markdownLength: message.markdown?.length || 0 });
-    saveAndOpen(message, sender.tab?.id)
+    saveDownload(message, sender.tab?.id)
       .then((result) => {
         logInfo('导出输出', result);
         respond(result);
@@ -50,16 +50,36 @@ async function startCapture(tabId, direction, includeThought) {
   return response;
 }
 
-async function saveAndOpen(message, tabId) {
-  const captureId = crypto.randomUUID();
-  await chrome.storage.local.set({ [`capture:${captureId}`]: { title: message.title, markdown: message.markdown } });
-  logInfo('导出内容已保存', { captureId });
+async function waitForDownload(downloadId) {
+  return new Promise((resolve, reject) => {
+    const timeoutId = setTimeout(() => finish(reject, new Error('等待下载完成超时')), 30000);
+    const listener = (delta) => {
+      if (delta.id !== downloadId || !delta.state) return;
+      if (delta.state.current === 'complete') finish(resolve, chrome.downloads.search({ id: downloadId }).then(([item]) => item));
+      if (delta.state.current === 'interrupted') finish(reject, new Error(`下载失败：${delta.error?.current || '未知错误'}`));
+    };
+    function finish(callback, value) {
+      clearTimeout(timeoutId);
+      chrome.downloads.onChanged.removeListener(listener);
+      callback(value);
+    }
+    chrome.downloads.onChanged.addListener(listener);
+    chrome.downloads.search({ id: downloadId })
+      .then(([item]) => {
+        if (item?.state === 'complete') finish(resolve, item);
+        if (item?.state === 'interrupted') finish(reject, new Error(`下载失败：${item.error || '未知错误'}`));
+      })
+      .catch((error) => finish(reject, error));
+  });
+}
+
+async function saveDownload(message, tabId) {
   // Manifest V3 Service Worker 不支持 URL.createObjectURL，直接使用下载 API 支持的 data URL。
   const downloadUrl = `data:text/markdown;charset=utf-8,${encodeURIComponent(message.markdown)}`;
   const downloadId = await chrome.downloads.download({ url: downloadUrl, filename: `DeepSeek Chat Archive/${message.filename}`, saveAs: false, conflictAction: 'uniquify' });
   logInfo('下载任务已创建', { downloadId, filename: message.filename });
-  const viewerTab = await chrome.tabs.create({ url: `${chrome.runtime.getURL('viewer.html')}?capture=${encodeURIComponent(captureId)}`, active: true });
-  const result = { ok: true, captureId, downloadId, viewerTabId: viewerTab.id };
-  if (tabId) statuses.set(tabId, { state: 'complete', blockCount: message.blockCount, downloadId, viewerTabId: viewerTab.id });
+  const download = await waitForDownload(downloadId);
+  const result = { ok: true, downloadId, filename: download.filename };
+  if (tabId) statuses.set(tabId, { state: 'complete', blockCount: message.blockCount, downloadId, filename: download.filename });
   return result;
 }

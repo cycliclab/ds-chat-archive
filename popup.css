@@ -8,4 +8,5 @@ label, select, button { display: block; width: 100%; box-sizing: border-box; }
 select { margin-top: 6px; padding: 8px; }
 button { margin-top: 14px; padding: 10px; border: 0; border-radius: 7px; background: #2563eb; color: white; font-weight: 650; cursor: pointer; }
 button:disabled { opacity: .6; cursor: wait; }
+#open-download { background: #0f766e; }
 #status { min-height: 20px; margin-bottom: 0; }

@@ -172,6 +172,11 @@
     state.overlay.textContent = text;
   }
 
+  function removeOverlay() {
+    state.overlay?.remove();
+    state.overlay = null;
+  }
+
   async function capture(direction, includeThought) {
     if (state.running) throw new Error('采集正在进行');
     state.running = true;
@@ -214,8 +219,10 @@
       const exportResult = await chrome.runtime.sendMessage({ type: 'captureComplete', title: document.title, filename, markdown, blockCount: blocks.length });
       if (!exportResult?.ok) throw new Error(exportResult?.error || '导出未完成');
       logInfo('导出完成确认', exportResult);
-      showOverlay(`采集完成：${blocks.length} 块。已下载 Markdown，并已在新标签页打开预览。`);
-      return { blockCount: blocks.length };
+      showOverlay(`采集完成：${blocks.length} 块。文件已下载，请在插件中点击“打开已下载文件”。`);
+      await delay(2600);
+      removeOverlay();
+      return { blockCount: blocks.length, downloadId: exportResult.downloadId, filename: exportResult.filename };
     } catch (error) {
       logError('采集失败', error, { blockCount: blocks.length });
       showOverlay(`采集失败：${error.message}`);
