@@ -222,7 +222,7 @@
       showOverlay(`采集完成：${blocks.length} 块。文件已下载，请在插件中点击“打开已下载文件”。`);
       await delay(2600);
       removeOverlay();
-      return { blockCount: blocks.length, downloadId: exportResult.downloadId, filename: exportResult.filename };
+      return { blockCount: blocks.length, captureId: exportResult.captureId, downloadId: exportResult.downloadId, filename: exportResult.filename };
     } catch (error) {
       logError('采集失败', error, { blockCount: blocks.length });
       showOverlay(`采集失败：${error.message}`);

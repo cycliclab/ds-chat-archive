@@ -3,7 +3,9 @@ const direction = document.querySelector('#direction');
 const includeThought = document.querySelector('#include-thought');
 const status = document.querySelector('#status');
 const openDownloadButton = document.querySelector('#open-download');
+const openPreviewButton = document.querySelector('#open-preview');
 let completedDownloadId;
+let completedCaptureId;
 
 function logInfo(description, details = {}) {
   console.info({ description: `DS Chat Archive · ${description}`, ...details });
@@ -15,8 +17,10 @@ function logError(description, error) {
 
 function showCompletedDownload(result) {
   completedDownloadId = result.downloadId;
+  completedCaptureId = result.captureId;
   openDownloadButton.hidden = !completedDownloadId;
-  status.textContent = `已完成：${result.blockCount} 个去重文本块。请点击“打开已下载文件”。`;
+  openPreviewButton.hidden = !completedCaptureId;
+  status.textContent = `已完成：${result.blockCount} 个去重文本块。可打开下载文件或浮窗预览。`;
 }
 
 async function showSavedStatus() {
@@ -59,5 +63,21 @@ openDownloadButton.addEventListener('click', async () => {
     status.textContent = `打开失败：${error.message}`;
   } finally {
     openDownloadButton.disabled = false;
+  }
+});
+
+openPreviewButton.addEventListener('click', async () => {
+  if (!completedCaptureId) return;
+  openPreviewButton.disabled = true;
+  try {
+    const url = chrome.runtime.getURL(`viewer.html?capture=${encodeURIComponent(completedCaptureId)}`);
+    const previewWindow = await chrome.windows.create({ url, type: 'popup', width: 900, height: 720 });
+    logInfo('浮窗预览已打开', { captureId: completedCaptureId, windowId: previewWindow?.id });
+    status.textContent = '已打开采集内容浮窗。';
+  } catch (error) {
+    logError('打开浮窗预览失败', error);
+    status.textContent = `浮窗打开失败：${error.message}`;
+  } finally {
+    openPreviewButton.disabled = false;
   }
 });

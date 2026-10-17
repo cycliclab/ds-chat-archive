@@ -74,12 +74,15 @@ async function waitForDownload(downloadId) {
 }
 
 async function saveDownload(message, tabId) {
+  const captureId = crypto.randomUUID();
+  await chrome.storage.local.set({ [`capture:${captureId}`]: { title: message.title, markdown: message.markdown } });
+  logInfo('浮窗预览内容已保存', { captureId, markdownLength: message.markdown.length });
   // Manifest V3 Service Worker 不支持 URL.createObjectURL，直接使用下载 API 支持的 data URL。
   const downloadUrl = `data:text/markdown;charset=utf-8,${encodeURIComponent(message.markdown)}`;
   const downloadId = await chrome.downloads.download({ url: downloadUrl, filename: `DeepSeek Chat Archive/${message.filename}`, saveAs: false, conflictAction: 'uniquify' });
   logInfo('下载任务已创建', { downloadId, filename: message.filename });
   const download = await waitForDownload(downloadId);
-  const result = { ok: true, downloadId, filename: download.filename };
-  if (tabId) statuses.set(tabId, { state: 'complete', blockCount: message.blockCount, downloadId, filename: download.filename });
+  const result = { ok: true, captureId, downloadId, filename: download.filename };
+  if (tabId) statuses.set(tabId, { state: 'complete', blockCount: message.blockCount, captureId, downloadId, filename: download.filename });
   return result;
 }
