@@ -29,6 +29,10 @@ test('filenameFromTitle 移除文件系统非法字符', () => {
   assert.match(Core.filenameFromTitle('a/b:c?d'), /^a-b-c-d-\d{4}-\d{2}-\d{2}T/);
 });
 
+test('filenameFromTitle 保留会话标题作为文件名前缀', () => {
+  assert.match(Core.filenameFromTitle('我的 DeepSeek 会话'), /^我的 DeepSeek 会话-\d{4}-\d{2}-\d{2}T.*\.md$/);
+});
+
 test('combineAssistantMarkdown 默认保留并标记助手思维链', () => {
   const included = Core.combineAssistantMarkdown('Final answer', 'Reasoning steps', true);
   assert.match(included, /### Assistant reasoning/);

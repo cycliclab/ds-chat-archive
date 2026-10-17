@@ -163,6 +163,16 @@
     }).filter((block) => block.markdown.length > 0);
   }
 
+  function conversationTitle() {
+    const selectors = ['.ds-title', 'main h1', 'h1'];
+    for (const selector of selectors) {
+      const title = Core.normalizeText(document.querySelector(selector)?.textContent);
+      if (title) return title;
+    }
+    const metadataTitle = Core.normalizeText(document.querySelector('meta[property="og:title"]')?.content);
+    return metadataTitle || Core.normalizeText(document.title) || 'DeepSeek conversation';
+  }
+
   function showOverlay(text) {
     if (!state.overlay) {
       state.overlay = document.createElement('div');
@@ -185,7 +195,8 @@
     const stepDirection = direction === 'up' ? -1 : 1;
     const blocks = [];
     let known = new Set();
-    logInfo('采集输入', { direction, includeThought, url: location.href, title: document.title });
+    const title = conversationTitle();
+    logInfo('采集输入', { direction, includeThought, url: location.href, title });
     const collect = () => {
       const result = Core.appendUniqueBlocks(known, extractVisibleBlocks(includeThought));
       known = result.known;
@@ -213,10 +224,10 @@
         if (atEdge || Math.abs(current - previous) < 2) break;
       }
       if (state.cancelled) throw new Error('采集已取消');
-      const markdown = Core.buildMarkdown({ title: document.title, url: location.href, capturedAt: new Date().toISOString(), blocks });
-      const filename = Core.filenameFromTitle(document.title);
+      const markdown = Core.buildMarkdown({ title, url: location.href, capturedAt: new Date().toISOString(), blocks });
+      const filename = Core.filenameFromTitle(title);
       logInfo('采集汇总输出', { initialAdded, passes, blockCount: blocks.length, markdownLength: markdown.length, filename });
-      const exportResult = await chrome.runtime.sendMessage({ type: 'captureComplete', title: document.title, filename, markdown, blockCount: blocks.length });
+      const exportResult = await chrome.runtime.sendMessage({ type: 'captureComplete', title, filename, markdown, blockCount: blocks.length });
       if (!exportResult?.ok) throw new Error(exportResult?.error || '导出未完成');
       logInfo('导出完成确认', exportResult);
       showOverlay(`采集完成：${blocks.length} 块。文件已下载，请在插件中点击“打开已下载文件”。`);

@@ -20,7 +20,12 @@ function showCompletedDownload(result) {
   completedCaptureId = result.captureId;
   openDownloadButton.hidden = !completedDownloadId;
   openPreviewButton.hidden = !completedCaptureId;
-  status.textContent = `已完成：${result.blockCount} 个去重文本块。可打开下载文件或浮窗预览。`;
+  status.textContent = `已完成：${result.blockCount} 个去重文本块，文件名为 ${result.filename?.split(/[\\/]/).pop() || 'conversation.md'}。可开始下一次采集。`;
+}
+
+function fileUrlFromPath(filename) {
+  const normalized = filename.replace(/\\/g, '/');
+  return `file:///${encodeURI(normalized)}`;
 }
 
 async function showSavedStatus() {
@@ -35,6 +40,8 @@ showSavedStatus().catch((error) => logError('插件状态读取失败', error));
 
 startButton.addEventListener('click', async () => {
   startButton.disabled = true;
+  openDownloadButton.hidden = true;
+  openPreviewButton.hidden = true;
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     logInfo('插件启动输入', { tabId: tab?.id, direction: direction.value, includeThought: includeThought.checked });
@@ -46,6 +53,7 @@ startButton.addEventListener('click', async () => {
   } catch (error) {
     logError('插件启动失败', error);
     status.textContent = `失败：${error.message}`;
+  } finally {
     startButton.disabled = false;
   }
 });
@@ -54,10 +62,14 @@ openDownloadButton.addEventListener('click', async () => {
   if (!completedDownloadId) return;
   openDownloadButton.disabled = true;
   try {
-    // 直接由按钮点击调用，满足 Chrome 对 downloads.open 用户手势的要求。
-    await chrome.downloads.open(completedDownloadId);
-    logInfo('已打开下载文件', { downloadId: completedDownloadId });
-    status.textContent = '已请求打开下载的 Markdown 文件。';
+    const [download] = await chrome.downloads.search({ id: completedDownloadId });
+    if (!download || download.state !== 'complete') throw new Error('下载尚未完成');
+    if (!await chrome.extension.isAllowedFileSchemeAccess()) {
+      throw new Error('请在 chrome://extensions 的本扩展详情中启用“允许访问文件网址”');
+    }
+    const tab = await chrome.tabs.create({ url: fileUrlFromPath(download.filename), active: true });
+    logInfo('已在 Chrome 标签页打开下载文件', { downloadId: completedDownloadId, tabId: tab.id, filename: download.filename });
+    status.textContent = '已在 Chrome 新标签页打开下载的 Markdown 文件。';
   } catch (error) {
     logError('打开下载文件失败', error);
     status.textContent = `打开失败：${error.message}`;

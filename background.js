@@ -82,7 +82,7 @@ async function saveDownload(message, tabId) {
   const downloadId = await chrome.downloads.download({ url: downloadUrl, filename: `DeepSeek Chat Archive/${message.filename}`, saveAs: false, conflictAction: 'uniquify' });
   logInfo('下载任务已创建', { downloadId, filename: message.filename });
   const download = await waitForDownload(downloadId);
-  const result = { ok: true, captureId, downloadId, filename: download.filename };
-  if (tabId) statuses.set(tabId, { state: 'complete', blockCount: message.blockCount, captureId, downloadId, filename: download.filename });
+  const result = { ok: true, title: message.title, captureId, downloadId, filename: download.filename };
+  if (tabId) statuses.set(tabId, { state: 'complete', title: message.title, blockCount: message.blockCount, captureId, downloadId, filename: download.filename });
   return result;
 }
