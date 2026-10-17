@@ -2,6 +2,7 @@ const startButton = document.querySelector('#start');
 const direction = document.querySelector('#direction');
 const includeThought = document.querySelector('#include-thought');
 const status = document.querySelector('#status');
+const filename = document.querySelector('#filename');
 const openDownloadButton = document.querySelector('#open-download');
 const openPreviewButton = document.querySelector('#open-preview');
 let completedDownloadId;
@@ -18,9 +19,12 @@ function logError(description, error) {
 function showCompletedDownload(result) {
   completedDownloadId = result.downloadId;
   completedCaptureId = result.captureId;
-  openDownloadButton.hidden = !completedDownloadId;
-  openPreviewButton.hidden = !completedCaptureId;
-  status.textContent = `已完成：${result.blockCount} 个去重文本块，文件名为 ${result.filename?.split(/[\\/]/).pop() || 'conversation.md'}。可开始下一次采集。`;
+  openDownloadButton.disabled = !completedDownloadId;
+  openPreviewButton.disabled = !completedCaptureId;
+  filename.textContent = `文件名称：${result.filename?.split(/[\\/]/).pop() || 'conversation.md'}`;
+  status.textContent = result.previewError
+    ? `完成结果：已采集 ${result.blockCount} 个去重文本块；浮窗自动打开失败，可点击“浮窗预览采集内容”重试。`
+    : `完成结果：已采集 ${result.blockCount} 个去重文本块，已自动打开浮窗预览，可开始下一次采集。`;
 }
 
 function fileUrlFromPath(filename) {
@@ -40,8 +44,9 @@ showSavedStatus().catch((error) => logError('插件状态读取失败', error));
 
 startButton.addEventListener('click', async () => {
   startButton.disabled = true;
-  openDownloadButton.hidden = true;
-  openPreviewButton.hidden = true;
+  openDownloadButton.disabled = true;
+  openPreviewButton.disabled = true;
+  filename.textContent = '';
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     logInfo('插件启动输入', { tabId: tab?.id, direction: direction.value, includeThought: includeThought.checked });

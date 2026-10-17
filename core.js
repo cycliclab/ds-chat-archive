@@ -44,6 +44,12 @@
     return `${safe}-${timestamp}.md`;
   }
 
+  function isConversationTitle(value) {
+    const title = normalizeText(value);
+    const controls = new Set(['下载', '分享', '删除', '编辑', '复制', '搜索', '设置', '新建会话', 'deepseek', 'deepseek chat', 'download', 'share', 'delete', 'edit', 'copy', 'search', 'settings', 'new chat']);
+    return title.length >= 2 && title.length <= 120 && !controls.has(title.toLowerCase());
+  }
+
   function buildMarkdown({ title, url, capturedAt, blocks }) {
     const heading = normalizeText(title || 'Page capture').replace(/^#+\s*/, '') || 'Page capture';
     const metadata = [
@@ -65,7 +71,7 @@
     return normalizeText(`### Assistant reasoning\n\n${reasoning}\n\n### Response\n\n${response}`);
   }
 
-  const api = { normalizeText, hashText, appendUniqueBlocks, filenameFromTitle, buildMarkdown, combineAssistantMarkdown };
+  const api = { normalizeText, hashText, appendUniqueBlocks, filenameFromTitle, isConversationTitle, buildMarkdown, combineAssistantMarkdown };
   global.ScrollCaptureCore = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

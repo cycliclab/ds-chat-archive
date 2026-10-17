@@ -164,13 +164,25 @@
   }
 
   function conversationTitle() {
-    const selectors = ['.ds-title', 'main h1', 'h1'];
-    for (const selector of selectors) {
-      const title = Core.normalizeText(document.querySelector(selector)?.textContent);
-      if (title) return title;
+    const candidates = [
+      { selector: '.f8d1e4c0 .afa34042', source: 'deepseek-sidebar-title' },
+      { selector: '.f8d1e4c0', source: 'deepseek-sidebar-container' },
+      { selector: '.ds-title', source: 'deepseek-title' },
+      { selector: 'main h1', source: 'main-heading' },
+      { selector: 'h1', source: 'heading' }
+    ];
+    for (const candidate of candidates) {
+      const element = document.querySelector(candidate.selector);
+      const title = Core.normalizeText(element?.textContent);
+      if (!element?.closest('button, [role="button"], a') && Core.isConversationTitle(title)) {
+        return { title, source: candidate.source };
+      }
     }
     const metadataTitle = Core.normalizeText(document.querySelector('meta[property="og:title"]')?.content);
-    return metadataTitle || Core.normalizeText(document.title) || 'DeepSeek conversation';
+    if (Core.isConversationTitle(metadataTitle)) return { title: metadataTitle, source: 'open-graph-title' };
+    const pageTitle = Core.normalizeText(document.title);
+    if (Core.isConversationTitle(pageTitle)) return { title: pageTitle, source: 'document-title' };
+    return { title: '未命名会话', source: 'fallback' };
   }
 
   function showOverlay(text) {
@@ -195,8 +207,9 @@
     const stepDirection = direction === 'up' ? -1 : 1;
     const blocks = [];
     let known = new Set();
-    const title = conversationTitle();
-    logInfo('采集输入', { direction, includeThought, url: location.href, title });
+    const conversation = conversationTitle();
+    const title = conversation.title;
+    logInfo('采集输入', { direction, includeThought, url: location.href, title, titleSource: conversation.source });
     const collect = () => {
       const result = Core.appendUniqueBlocks(known, extractVisibleBlocks(includeThought));
       known = result.known;
@@ -230,7 +243,9 @@
       const exportResult = await chrome.runtime.sendMessage({ type: 'captureComplete', title, filename, markdown, blockCount: blocks.length });
       if (!exportResult?.ok) throw new Error(exportResult?.error || '导出未完成');
       logInfo('导出完成确认', exportResult);
-      showOverlay(`采集完成：${blocks.length} 块。文件已下载，请在插件中点击“打开已下载文件”。`);
+      showOverlay(exportResult.previewError
+        ? `采集完成：${blocks.length} 块。文件已下载，但浮窗打开失败。`
+        : `采集完成：${blocks.length} 块。文件已下载，已自动打开浮窗预览。`);
       await delay(2600);
       removeOverlay();
       return { blockCount: blocks.length, captureId: exportResult.captureId, downloadId: exportResult.downloadId, filename: exportResult.filename };

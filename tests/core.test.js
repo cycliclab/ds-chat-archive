@@ -33,6 +33,12 @@ test('filenameFromTitle 保留会话标题作为文件名前缀', () => {
   assert.match(Core.filenameFromTitle('我的 DeepSeek 会话'), /^我的 DeepSeek 会话-\d{4}-\d{2}-\d{2}T.*\.md$/);
 });
 
+test('isConversationTitle 排除页面控件文案', () => {
+  assert.equal(Core.isConversationTitle('下载'), false);
+  assert.equal(Core.isConversationTitle('分享'), false);
+  assert.equal(Core.isConversationTitle('实际会话标题'), true);
+});
+
 test('combineAssistantMarkdown 默认保留并标记助手思维链', () => {
   const included = Core.combineAssistantMarkdown('Final answer', 'Reasoning steps', true);
   assert.match(included, /### Assistant reasoning/);

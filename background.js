@@ -82,7 +82,22 @@ async function saveDownload(message, tabId) {
   const downloadId = await chrome.downloads.download({ url: downloadUrl, filename: `DeepSeek Chat Archive/${message.filename}`, saveAs: false, conflictAction: 'uniquify' });
   logInfo('下载任务已创建', { downloadId, filename: message.filename });
   const download = await waitForDownload(downloadId);
-  const result = { ok: true, title: message.title, captureId, downloadId, filename: download.filename };
-  if (tabId) statuses.set(tabId, { state: 'complete', title: message.title, blockCount: message.blockCount, captureId, downloadId, filename: download.filename });
+  let previewWindowId;
+  let previewError;
+  try {
+    const previewWindow = await chrome.windows.create({
+      url: `${chrome.runtime.getURL('viewer.html')}?capture=${encodeURIComponent(captureId)}`,
+      type: 'popup',
+      width: 900,
+      height: 720
+    });
+    previewWindowId = previewWindow?.id;
+    logInfo('浮窗预览已自动打开', { captureId, windowId: previewWindowId });
+  } catch (error) {
+    previewError = error.message;
+    logError('浮窗预览自动打开失败', error, { captureId });
+  }
+  const result = { ok: true, title: message.title, captureId, downloadId, filename: download.filename, previewWindowId, previewError };
+  if (tabId) statuses.set(tabId, { state: 'complete', title: message.title, blockCount: message.blockCount, captureId, downloadId, filename: download.filename, previewWindowId, previewError });
   return result;
 }
