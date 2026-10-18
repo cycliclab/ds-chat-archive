@@ -83,8 +83,8 @@
 
   function roleFor(element) {
     const classes = `${element.className || ''} ${element.closest('[class]')?.className || ''}`.toLowerCase();
-    if (element.dataset.role === 'user' || /user|human/.test(classes)) return 'user';
-    if (element.dataset.role === 'assistant' || /assistant|bot|deepseek/.test(classes)) return 'assistant';
+    if (element.matches('.fbb737a4') || element.closest('.fbb737a4') || element.dataset.role === 'user' || /user|human/.test(classes)) return 'user';
+    if (element.matches('.ds-markdown') || element.closest('.ds-message') || element.dataset.role === 'assistant' || /assistant|bot|deepseek/.test(classes)) return 'assistant';
     return 'content';
   }
 
@@ -140,27 +140,37 @@
   }
 
   function extractVisibleBlocks(includeThought) {
-    const selectors = 'article, [data-message-id], [data-testid*="message"], .ds-message';
-    let elements = [...document.querySelectorAll(selectors)];
+    const deepSeekSelectors = '.fbb737a4, .ds-message .ds-markdown:not(.ds-think-content .ds-markdown)';
+    let elements = [...document.querySelectorAll(deepSeekSelectors)];
+    if (!elements.length) {
+      const selectors = 'article, [data-message-id], [data-testid*="message"], .ds-message';
+      elements = [...document.querySelectorAll(selectors)];
+    }
     if (!elements.length) {
       const main = document.querySelector('main') || document.body;
       elements = [...main.children].filter((element) => element.textContent.trim());
     }
-    return elements.map((element) => {
-      const clone = element.cloneNode(true);
-      clone.querySelectorAll('button, svg, .copy-button').forEach((node) => node.remove());
-      const role = roleFor(element);
-      const thought = clone.querySelector('.ds-think-content');
-      const thoughtMarkdown = thought ? Core.normalizeText(elementMarkdown(thought)) : '';
-      thought?.remove();
-      const content = Core.normalizeText(elementMarkdown(clone));
-      return {
-        role,
-        markdown: role === 'assistant'
-          ? Core.combineAssistantMarkdown(content, thoughtMarkdown, includeThought)
-          : content
-      };
-    }).filter((block) => block.markdown.length > 0);
+    return elements.map((element) => ({ element, role: roleFor(element) }))
+      .filter(({ role }) => role === 'user' || role === 'assistant')
+      .sort((left, right) => {
+        const position = left.element.compareDocumentPosition(right.element);
+        if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+        if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+        return 0;
+      })
+      .map(({ element, role }) => {
+        const clone = element.cloneNode(true);
+        clone.querySelectorAll('button, svg, .copy-button').forEach((node) => node.remove());
+        const thought = role === 'assistant' ? element.closest('.ds-message')?.querySelector('.ds-think-content') : null;
+        const thoughtMarkdown = thought ? Core.normalizeText(elementMarkdown(thought)) : '';
+        const content = Core.normalizeText(elementMarkdown(clone));
+        return {
+          role,
+          markdown: role === 'assistant'
+            ? Core.combineAssistantMarkdown(content, thoughtMarkdown, includeThought)
+            : content
+        };
+      }).filter((block) => block.markdown.length > 0);
   }
 
   function conversationTitle() {
@@ -226,7 +236,7 @@
       let passes = 0;
       while (!state.cancelled && passes < 400) {
         const previous = getScrollTop(container);
-        const target = previous + stepDirection * getClientHeight(container) * 3;
+        const target = previous + stepDirection * getClientHeight(container);
         setScrollTop(container, target);
         await waitForSettle(container, previous);
         const current = getScrollTop(container);

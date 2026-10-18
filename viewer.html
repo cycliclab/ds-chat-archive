@@ -3,8 +3,17 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Captured Markdown</title>
-    <style>body{max-width:1000px;margin:32px auto;padding:0 20px;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;color:#172033}pre{white-space:pre-wrap;word-break:break-word}</style>
+    <title>DeepSeek Chat Archive</title>
+    <link rel="stylesheet" href="vendor/highlight/github.min.css">
+    <link rel="stylesheet" href="viewer.css">
   </head>
-  <body><pre id="content">正在加载…</pre><script src="viewer.js"></script></body>
+  <body>
+    <main id="content" class="markdown-body" aria-live="polite">正在加载…</main>
+    <script src="vendor/marked/marked.umd.js"></script>
+    <script src="vendor/marked-highlight/index.umd.js"></script>
+    <script src="vendor/dompurify/purify.min.js"></script>
+    <script src="vendor/highlight/highlight.min.js"></script>
+    <script src="viewer-renderer.js"></script>
+    <script src="viewer.js"></script>
+  </body>
 </html>

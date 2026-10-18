@@ -58,8 +58,8 @@
       `- Blocks: ${blocks.length}`
     ].join('\n');
     const content = blocks.map((block) => {
-      const role = block.role === 'user' ? 'User' : block.role === 'assistant' ? 'Assistant' : 'Content';
-      return `## ${role}\n\n${normalizeText(block.markdown)}`;
+      const marker = block.role === 'user' ? 'USER_PROMPT' : 'DEEPSEEK_RESPONSE';
+      return `[${marker}]\n\n${normalizeText(block.markdown)}\n\n[/${marker}]`;
     }).join('\n\n---\n\n');
     return normalizeText(`# ${heading}\n\n${metadata}\n\n---\n\n${content}`) + '\n';
   }
@@ -68,7 +68,7 @@
     const response = normalizeText(content);
     const reasoning = normalizeText(thought);
     if (!includeThought || !reasoning) return response;
-    return normalizeText(`### Assistant reasoning\n\n${reasoning}\n\n### Response\n\n${response}`);
+    return normalizeText(`[DEEPSEEK_REASONING]\n\n${reasoning}\n\n[/DEEPSEEK_REASONING]\n\n[DEEPSEEK_ANSWER]\n\n${response}\n\n[/DEEPSEEK_ANSWER]`);
   }
 
   const api = { normalizeText, hashText, appendUniqueBlocks, filenameFromTitle, isConversationTitle, buildMarkdown, combineAssistantMarkdown };

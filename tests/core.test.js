@@ -12,7 +12,7 @@ test('appendUniqueBlocks 按角色与规范化文本去重', () => {
   assert.equal(result.known.size, 2);
 });
 
-test('buildMarkdown 补齐标题、元数据、角色标题和分隔符', () => {
+test('buildMarkdown 补齐标题、元数据、角色标记和分隔符', () => {
   const markdown = Core.buildMarkdown({
     title: 'Example',
     url: 'https://example.test',
@@ -20,8 +20,9 @@ test('buildMarkdown 补齐标题、元数据、角色标题和分隔符', () => 
     blocks: [{ role: 'user', markdown: 'Hello' }, { role: 'assistant', markdown: 'World' }]
   });
   assert.match(markdown, /^# Example/m);
-  assert.match(markdown, /## User\n\nHello/);
-  assert.match(markdown, /## Assistant\n\nWorld/);
+  assert.match(markdown, /\[USER_PROMPT\]\n\nHello\n\n\[\/USER_PROMPT\]/);
+  assert.match(markdown, /\[DEEPSEEK_RESPONSE\]\n\nWorld\n\n\[\/DEEPSEEK_RESPONSE\]/);
+  assert.doesNotMatch(markdown, /^## (?:User|Assistant|Content)$/m);
   assert.match(markdown, /\n---\n/);
 });
 
@@ -41,8 +42,8 @@ test('isConversationTitle 排除页面控件文案', () => {
 
 test('combineAssistantMarkdown 默认保留并标记助手思维链', () => {
   const included = Core.combineAssistantMarkdown('Final answer', 'Reasoning steps', true);
-  assert.match(included, /### Assistant reasoning/);
+  assert.match(included, /\[DEEPSEEK_REASONING\]/);
   assert.match(included, /Reasoning steps/);
-  assert.match(included, /### Response/);
+  assert.match(included, /\[DEEPSEEK_ANSWER\]/);
   assert.equal(Core.combineAssistantMarkdown('Final answer', 'Reasoning steps', false), 'Final answer');
 });
