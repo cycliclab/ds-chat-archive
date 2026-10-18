@@ -9,6 +9,7 @@ select { margin-top: 6px; padding: 8px; }
 button { margin-top: 14px; padding: 10px; border: 0; border-radius: 7px; background: #2563eb; color: white; font-weight: 650; cursor: pointer; }
 #open-download { background: #0f766e; }
 #open-preview { background: #7c3aed; }
-button:disabled, #open-download:disabled, #open-preview:disabled { background: #cbd5e1; color: #64748b; box-shadow: none; cursor: not-allowed; }
+#open-local-markdown { background: #b45309; }
+button:disabled, #open-download:disabled, #open-preview:disabled, #open-local-markdown:disabled { background: #cbd5e1; color: #64748b; box-shadow: none; cursor: not-allowed; }
 #filename, #status { min-height: 20px; margin-bottom: 0; }
 #filename { color: #172033; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }

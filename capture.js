@@ -250,6 +250,7 @@
       const markdown = Core.buildMarkdown({ title, url: location.href, capturedAt: new Date().toISOString(), blocks });
       const filename = Core.filenameFromTitle(title);
       logInfo('采集汇总输出', { initialAdded, passes, blockCount: blocks.length, markdownLength: markdown.length, filename });
+      logInfo('captureComplete 消息发送', { title, filename, blockCount: blocks.length, markdownLength: markdown.length });
       const exportResult = await chrome.runtime.sendMessage({ type: 'captureComplete', title, filename, markdown, blockCount: blocks.length });
       if (!exportResult?.ok) throw new Error(exportResult?.error || '导出未完成');
       logInfo('导出完成确认', exportResult);

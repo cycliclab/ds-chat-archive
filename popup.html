@@ -9,7 +9,7 @@
   <body>
     <main>
       <h1>DeepSeek Chat Archive</h1>
-      <p>从页面边缘开始，每跨越 3 个视口采集一次可见文本。</p>
+      <p>从页面边缘开始，每跨越 1 个视口采集一次可见文本。</p>
       <label>采集方向
         <select id="direction">
           <option value="up">自下而上（推荐 DeepSeek）</option>
@@ -20,6 +20,8 @@
       <button id="start">开始采集并导出 Markdown</button>
       <button id="open-download" disabled>在 Chrome 标签页打开下载文件</button>
       <button id="open-preview" disabled>浮窗预览采集内容</button>
+      <button id="open-local-markdown">浮窗预览本地 Markdown</button>
+      <input id="local-markdown-file" type="file" accept=".md,text/markdown" hidden>
       <p id="filename" aria-live="polite"></p>
       <p id="status" role="status"></p>
     </main>

@@ -22,16 +22,6 @@ function prepareLinks() {
   }
 }
 
-function prepareMarkers() {
-  const markerPattern = /^\[(\/)?(USER_PROMPT|DEEPSEEK_RESPONSE|DEEPSEEK_REASONING|DEEPSEEK_ANSWER)\]$/;
-  for (const paragraph of content.querySelectorAll('p')) {
-    const match = paragraph.textContent.trim().match(markerPattern);
-    if (!match) continue;
-    paragraph.classList.add('conversation-marker', match[1] ? 'conversation-marker-end' : 'conversation-marker-start');
-    paragraph.dataset.marker = match[2].toLowerCase();
-  }
-}
-
 async function loadCapture() {
   if (!captureId) {
     showError('缺少采集记录标识，无法加载 Markdown 预览。');
@@ -55,13 +45,14 @@ async function loadCapture() {
 
     document.title = capture.title || 'DeepSeek Chat Archive';
     content.innerHTML = renderMarkdown(capture.markdown);
-    prepareMarkers();
+    const collapsibleBlockCount = DSChatArchiveViewer.prepareCollapsibleBlocks(content);
     prepareLinks();
     console.info({
       description: '[DS Chat Archive] preview rendered',
       captureId,
       title: capture.title,
-      markdownLength: capture.markdown.length
+      markdownLength: capture.markdown.length,
+      collapsibleBlockCount
     });
   } catch (error) {
     showError('Markdown 预览加载失败，请打开扩展控制台查看错误。', error);

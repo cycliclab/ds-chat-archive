@@ -5,6 +5,8 @@ const status = document.querySelector('#status');
 const filename = document.querySelector('#filename');
 const openDownloadButton = document.querySelector('#open-download');
 const openPreviewButton = document.querySelector('#open-preview');
+const openLocalMarkdownButton = document.querySelector('#open-local-markdown');
+const localMarkdownFile = document.querySelector('#local-markdown-file');
 let completedDownloadId;
 let completedCaptureId;
 
@@ -96,5 +98,33 @@ openPreviewButton.addEventListener('click', async () => {
     status.textContent = `浮窗打开失败：${error.message}`;
   } finally {
     openPreviewButton.disabled = false;
+  }
+});
+
+openLocalMarkdownButton.addEventListener('click', () => {
+  localMarkdownFile.value = '';
+  localMarkdownFile.click();
+});
+
+localMarkdownFile.addEventListener('change', async () => {
+  const [file] = localMarkdownFile.files;
+  if (!file) return;
+  openLocalMarkdownButton.disabled = true;
+  try {
+    if (!file.name.toLowerCase().endsWith('.md')) throw new Error('请选择 .md 文件');
+    const markdown = await file.text();
+    const captureId = crypto.randomUUID();
+    const title = file.name.replace(/\.md$/i, '') || 'Local Markdown';
+    await chrome.storage.local.set({ [`capture:${captureId}`]: { title, markdown } });
+    const url = chrome.runtime.getURL(`viewer.html?capture=${encodeURIComponent(captureId)}`);
+    const previewWindow = await chrome.windows.create({ url, type: 'popup', width: 900, height: 720 });
+    logInfo('本地 Markdown 浮窗已打开', { captureId, filename: file.name, markdownLength: markdown.length, windowId: previewWindow?.id });
+    filename.textContent = `文件名称：${file.name}`;
+    status.textContent = '完成结果：已在浮窗中打开本地 Markdown。';
+  } catch (error) {
+    logError('打开本地 Markdown 失败', error);
+    status.textContent = `打开失败：${error.message}`;
+  } finally {
+    openLocalMarkdownButton.disabled = false;
   }
 });
